@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Atmos — Comprehensive Weather Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="theme-clear-day">
+  <div class="bg-orb bg-orb-1" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-2" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Top Navigation & Search Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">Atmos</span>
+          <span class="brand-tag">Live Weather</span>
+        </div>
+      </div>
+
+      <div class="search-wrapper" id="searchWrapper">
+        <form class="search-form" id="searchForm" autocomplete="off" role="search">
+          <span class="search-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+          </span>
+          <input
+            type="search"
+            id="searchInput"
+            class="search-input"
+            placeholder="Search any city, town, or place..."
+            aria-label="Search weather by city or place"
+            aria-autocomplete="list"
+            aria-controls="suggestionsList"
+            aria-expanded="false"
+          />
+          <button
+            type="button"
+            id="clearSearchBtn"
+            class="icon-btn clear-btn hidden"
+            title="Clear search"
+            aria-label="Clear search"
+          >
+            &times;
+          </button>
+          <button type="submit" class="search-submit" id="searchSubmitBtn">
+            Search
+          </button>
+        </form>
+        <ul
+          id="suggestionsList"
+          class="suggestions-dropdown hidden"
+          role="listbox"
+          aria-label="Place suggestions"
+        ></ul>
+      </div>
+
+      <div class="controls">
+        <button
+          type="button"
+          id="geoBtn"
+          class="control-btn"
+          title="Use my current location"
+          aria-label="Use my current location"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Z"></path>
+            <circle cx="12" cy="9" r="2.5"></circle>
+          </svg>
+          <span class="hide-sm">My Location</span>
+        </button>
+
+        <div class="unit-toggle" role="group" aria-label="Measurement units">
+          <button type="button" class="unit-btn active" data-unit="metric" id="metricBtn">°C</button>
+          <button type="button" class="unit-btn" data-unit="imperial" id="imperialBtn">°F</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Quick Cities & Recent Searches -->
+    <section class="quick-bar" aria-label="Quick locations">
+      <div class="quick-chips" id="quickChips"></div>
+    </section>
+
+    <!-- Status / Error Banner -->
+    <div id="statusBanner" class="status-banner hidden" role="alert">
+      <span id="statusMessage"></span>
+      <button type="button" id="retryBtn" class="retry-btn hidden">Retry</button>
+    </div>
+
+    <!-- Loading Indicator -->
+    <div id="loadingState" class="loading-overlay hidden" aria-live="polite">
+      <div class="spinner"></div>
+      <p>Fetching live atmospheric data...</p>
+    </div>
+
+    <!-- Main Weather Dashboard -->
+    <main id="dashboard" class="dashboard">
+      <!-- Top Row: Hero Current Weather + Wind & Sun Highlights -->
+      <section class="hero-grid">
+        <!-- Hero Card -->
+        <article class="card hero-card">
+          <div class="hero-header">
+            <div>
+              <div class="location-badge">
+                <h1 id="cityName" class="city-name">—</h1>
+                <span id="countryBadge" class="country-pill">—</span>
+              </div>
+              <p id="locationMeta" class="location-meta">Coordinates &amp; Local Time</p>
+            </div>
+            <div class="condition-pill" id="conditionBadge">—</div>
+          </div>
+
+          <div class="hero-body">
+            <div class="temp-block">
+              <div id="heroIcon" class="hero-icon" aria-hidden="true">☀️</div>
+              <div class="temp-main">
+                <span id="currentTemp" class="current-temp">--°</span>
+                <div class="temp-sub">
+                  <span id="feelsLike">Feels like --°</span>
+                  <span id="highLow">H: --° &bull; L: --°</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="hero-summary-pills">
+              <div class="mini-stat">
+                <span class="mini-label">Humidity</span>
+                <strong id="heroHumidity">--%</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label">Wind</span>
+                <strong id="heroWind">--</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label">Precip</span>
+                <strong id="heroPrecip">--</strong>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label">UV Index</span>
+                <strong id="heroUv">--</strong>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Wind & Compass Card -->
+        <article class="card wind-card">
+          <div class="card-header">
+            <h2>Wind &amp; Gusts</h2>
+            <span class="card-badge" id="windBeaufort">—</span>
+          </div>
+          <div class="wind-content">
+            <div class="compass-wrap" aria-label="Wind direction compass">
+              <div class="compass-ring">
+                <span class="dir-n">N</span>
+                <span class="dir-e">E</span>
+                <span class="dir-s">S</span>
+                <span class="dir-w">W</span>
+                <div class="compass-needle" id="compassNeedle">
+                  <div class="needle-head"></div>
+                </div>
+                <div class="compass-center" id="windCardinal">--</div>
+              </div>
+            </div>
+            <div class="wind-details">
+              <div class="metric-row">
+                <span>Wind Speed</span>
+                <strong id="windSpeed">--</strong>
+              </div>
+              <div class="metric-row">
+                <span>Wind Gusts</span>
+                <strong id="windGusts">--</strong>
+              </div>
+              <div class="metric-row">
+                <span>Direction</span>
+                <strong id="windDirection">--</strong>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Comprehensive Atmospheric Metrics Grid -->
+      <section class="metrics-grid" aria-label="Detailed weather metrics">
+        <article class="card metric-card">
+          <div class="metric-head">
+            <span class="metric-title">Humidity &amp; Dew Point</span>
+            <span class="metric-icon" aria-hidden="true">💧</span>
+          </div>
+          <div class="metric-value" id="humidityVal">--%</div>
+          <div class="progress-track">
+            <div class="progress-fill humidity-fill" id="humidityBar" style="width: 0%"></div>
+          </div>
+          <p class="metric-foot" id="dewPointText">Dew point: --°</p>
+        </article>
+
+        <article class="card metric-card">
+          <div class="metric-head">
+            <span class="metric-title">Atmospheric Pressure</span>
+            <span class="metric-icon" aria-hidden="true">🧭</span>
+          </div>
+          <div class="metric-value" id="pressureVal">-- hPa</div>
+          <div class="metric-subvalue" id="surfacePressureVal">Surface: -- hPa</div>
+          <p class="metric-foot" id="pressureDesc">—</p>
+        </article>
+
+        <article class="card metric-card">
+          <div class="metric-head">
+            <span class="metric-title">UV Index</span>
+            <span class="metric-icon" aria-hidden="true">🔆</span>
+          </div>
+          <div class="metric-value-row">
+            <span class="metric-value" id="uvVal">--</span>
+            <span class="status-pill" id="uvBadge">—</span>
+          </div>
+          <div class="progress-track uv-track">
+            <div class="progress-marker" id="uvMarker" style="left: 0%"></div>
+          </div>
+          <p class="metric-foot" id="uvAdvice">—</p>
+        </article>
+
+        <article class="card metric-card">
+          <div class="metric-head">
+            <span class="metric-title">Visibility</span>
+            <span class="metric-icon" aria-hidden="true">👁️</span>
+          </div>
+          <div class="metric-value" id="visibilityVal">--</div>
+          <div class="metric-subvalue" id="cloudCoverVal">Cloud cover: --%</div>
+          <p class="metric-foot" id="visibilityDesc">—</p>
+        </article>
+
+        <article class="card metric-card">
+          <div class="metric-head">
+            <span class="metric-title">Precipitation</span>
+            <span class="metric-icon" aria-hidden="true">🌧️</span>
+          </div>
+          <div class="metric-value" id="precipVal">--</div>
+          <div class="metric-subvalue" id="precipProbVal">Chance today: --%</div>
+          <p class="metric-foot" id="precipBreakdown">Rain: -- &bull; Snow: --</p>
+        </article>
+
+        <article class="card metric-card">
+          <div class="metric-head">
+            <span class="metric-title">Sunrise &amp; Sunset</span>
+            <span class="metric-icon" aria-hidden="true">🌅</span>
+          </div>
+          <div class="sun-times">
+            <div>
+              <span class="sun-label">Sunrise</span>
+              <strong id="sunriseVal">--:--</strong>
+            </div>
+            <div>
+              <span class="sun-label">Sunset</span>
+              <strong id="sunsetVal">--:--</strong>
+            </div>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill sun-fill" id="daylightBar" style="width: 0%"></div>
+          </div>
+          <p class="metric-foot" id="daylightVal">Daylight: --</p>
+        </article>
+
+        <article class="card metric-card aqi-card">
+          <div class="metric-head">
+            <span class="metric-title">Air Quality (US AQI)</span>
+            <span class="metric-icon" aria-hidden="true">🍃</span>
+          </div>
+          <div class="metric-value-row">
+            <span class="metric-value" id="aqiVal">--</span>
+            <span class="status-pill" id="aqiBadge">—</span>
+          </div>
+          <div class="aqi-pollutants">
+            <span>PM2.5: <strong id="pm25Val">--</strong></span>
+            <span>PM10: <strong id="pm10Val">--</strong></span>
+            <span>O₃: <strong id="o3Val">--</strong></span>
+            <span>NO₂: <strong id="no2Val">--</strong></span>
+          </div>
+        </article>
+
+        <article class="card metric-card">
+          <div class="metric-head">
+            <span class="metric-title">Cloud &amp; Sky</span>
+            <span class="metric-icon" aria-hidden="true">☁️</span>
+          </div>
+          <div class="metric-value" id="cloudVal">--%</div>
+          <div class="progress-track">
+            <div class="progress-fill cloud-fill" id="cloudBar" style="width: 0%"></div>
+          </div>
+          <p class="metric-foot" id="skyConditionText">—</p>
+        </article>
+      </section>
+
+      <!-- Hourly Forecast -->
+      <section class="card forecast-section">
+        <div class="card-header">
+          <h2>24-Hour Forecast</h2>
+          <span class="card-subtitle">Temperature, precipitation chance &amp; wind</span>
+        </div>
+        <div id="hourlyChartWrap" class="hourly-chart-wrap" aria-hidden="true"></div>
+        <div id="hourlyList" class="hourly-list" role="list"></div>
+      </section>
+
+      <!-- 7-Day Forecast -->
+      <section class="card forecast-section">
+        <div class="card-header">
+          <h2>7-Day Extended Forecast</h2>
+          <span class="card-subtitle">Daily high/low range, rain chance &amp; peak wind</span>
+        </div>
+        <div id="dailyList" class="daily-list" role="list"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>
+        Weather, Geocoding &amp; Air Quality data powered by
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>.
+      </p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
